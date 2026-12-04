@@ -889,8 +889,12 @@ def build_gdrn_train_loader(cfg, dataset_names):
     if sampler_name == "TrainingSampler":
         sampler = TrainingSampler(len(dataset))
     elif sampler_name == "RepeatFactorTrainingSampler":
+        # GDRN_DatasetFromList trains on flattened dicts (one entry per instance), so the
+        # repeat factors must be per instance too, in the same order as the dataset.
+        per_instance_dicts = [{"annotations": [rec["inst_infos"]]} for rec in flat_dataset_dicts(dataset_dicts)]
+        assert len(per_instance_dicts) == len(dataset)
         repeat_factors = RepeatFactorTrainingSampler.repeat_factors_from_category_frequency(
-            dataset_dicts, cfg.DATALOADER.REPEAT_THRESHOLD
+            per_instance_dicts, cfg.DATALOADER.REPEAT_THRESHOLD
         )
         sampler = RepeatFactorTrainingSampler(repeat_factors)
     else:
